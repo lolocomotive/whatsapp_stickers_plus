@@ -1,3 +1,11 @@
+## 1.2.0
+
+* Packs are checked against the rules WhatsApp really enforces, including the content of the images, before it is opened. `WhatsappStickers.validate()` returns every problem, and `sendToWhatsApp()` throws them in a `WhatsappStickersInvalidPackException`.
+* Rules WhatsApp doesn't have (website URLs, at least one emoji, at least 3 stickers) no longer make a pack invalid.
+* Added `WhatsappStickersRejectedException` for packs refused by WhatsApp, and `WhatsappStickersNotInstalledException`.
+* An invalid pack is no longer saved, which could break every other pack.
+* The app chooser only appears when both WhatsApp and WhatsApp Business are installed.
+
 ## 1.1.1
 
 * Overwrite `toString()` for exceptions

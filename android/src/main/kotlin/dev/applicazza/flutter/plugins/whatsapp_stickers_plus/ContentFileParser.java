@@ -177,10 +177,6 @@ class ContentFileParser {
             if (TextUtils.isEmpty(imageFile)) {
                 throw new IllegalStateException("sticker image_file cannot be empty");
             }
-            if (!imageFile.endsWith(".webp")) {
-                throw new IllegalStateException(
-                        "image file for stickers should be webp files, image file is: " + imageFile);
-            }
             stickerList.add(new Sticker(imageFile, emojis));
         }
         reader.endArray();

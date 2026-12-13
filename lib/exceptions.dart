@@ -1,3 +1,5 @@
+import 'src/validation.dart';
+
 class WhatsappStickersException implements Exception {
   final String? cause;
 
@@ -108,4 +110,37 @@ class WhatsappStickersCancelledException extends WhatsappStickersException {
 
   @override
   String toString() => 'Cancelled';
+}
+
+/// The pack breaks at least one of WhatsApp's rules, and wasn't sent.
+class WhatsappStickersInvalidPackException extends WhatsappStickersException {
+  /// Every problem found in the pack.
+  final List<StickerPackIssue> issues;
+
+  WhatsappStickersInvalidPackException(this.issues) : super(issues.join('\n'));
+
+  @override
+  String toString() => 'Invalid sticker pack: $cause';
+}
+
+/// WhatsApp refused the pack. [cause] is the reason it gave, in English.
+class WhatsappStickersRejectedException extends WhatsappStickersException {
+  static const String code = 'REJECTED';
+
+  WhatsappStickersRejectedException(String? cause) : super(cause);
+
+  /// Whether WhatsApp only said that it failed, without any reason.
+  bool get isGeneric => cause == null || cause!.isEmpty || cause!.contains('handleStickerPackPreviewResult');
+
+  @override
+  String toString() => 'Rejected by WhatsApp: $cause';
+}
+
+class WhatsappStickersNotInstalledException extends WhatsappStickersException {
+  static const String code = 'WHATSAPP_NOT_INSTALLED';
+
+  WhatsappStickersNotInstalledException(String? cause) : super(cause);
+
+  @override
+  String toString() => 'WhatsApp is not installed';
 }

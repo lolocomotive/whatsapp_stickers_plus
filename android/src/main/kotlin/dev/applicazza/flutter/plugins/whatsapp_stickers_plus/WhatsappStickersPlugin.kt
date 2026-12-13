@@ -122,25 +122,18 @@ public class WhatsappStickersPlugin : FlutterPlugin, MethodCallHandler, Activity
                 pendingResult?.error("cancelled", "cancelled", null)
                 pendingResult = null
                 try {
-                    val stickerPack: StickerPack = ConfigFileManager.fromMethodCall(context, call)
-                    // update json file
-                    ConfigFileManager.addNewPack(context, stickerPack)
-                    context?.let {
-                        StickerPackValidator.verifyStickerPackValidity(
-                            it,
-                            stickerPack
-                        )
-                    };
-                    // send intent to whatsapp
-                    val ws = WhitelistCheck.isWhatsAppConsumerAppInstalled(context?.packageManager)
-                    if (!(ws || WhitelistCheck.isWhatsAppSmbAppInstalled(context?.packageManager))) {
+                    val consumer = WhitelistCheck.isWhatsAppConsumerAppInstalled(context?.packageManager)
+                    val business = WhitelistCheck.isWhatsAppSmbAppInstalled(context?.packageManager)
+                    if (!consumer && !business) {
                         throw InvalidPackException(
-                            InvalidPackException.OTHER,
+                            InvalidPackException.WHATSAPP_NOT_INSTALLED,
                             "WhatsApp is not installed on target device!"
                         )
                     }
-                    val whatsAppPackage =
-                        if (ws) WhitelistCheck.CONSUMER_WHATSAPP_PACKAGE_NAME else WhitelistCheck.SMB_WHATSAPP_PACKAGE_NAME
+                    // The pack was validated in Dart. WhatsApp reads it from the json file.
+                    val stickerPack: StickerPack = ConfigFileManager.fromMethodCall(context, call)
+                    ConfigFileManager.addNewPack(context, stickerPack)
+                    // send intent to whatsapp
                     val stickerPackIdentifier = stickerPack.identifier
                     val stickerPackName = stickerPack.name
                     val authority: String? = context?.let { getContentProviderAuthority(it) }
@@ -159,10 +152,15 @@ public class WhatsappStickersPlugin : FlutterPlugin, MethodCallHandler, Activity
                         // Kept for onActivityResult, which answers once WhatsApp returns.
                         pendingResult = result
                         activity.startActivityForResult(
-                            Intent.createChooser(
-                                intent,
-                                "ADD Sticker"
-                            ), ADD_PACK
+                            if (consumer && business) {
+                                Intent.createChooser(intent, "ADD Sticker")
+                            } else {
+                                // Unlike the chooser, this throws if WhatsApp is too old
+                                intent.setPackage(
+                                    if (consumer) WhitelistCheck.CONSUMER_WHATSAPP_PACKAGE_NAME
+                                    else WhitelistCheck.SMB_WHATSAPP_PACKAGE_NAME
+                                )
+                            }, ADD_PACK
                         )
                     } catch (e: ActivityNotFoundException) {
                         pendingResult = null
@@ -174,6 +172,9 @@ public class WhatsappStickersPlugin : FlutterPlugin, MethodCallHandler, Activity
 
                 } catch (e: InvalidPackException) {
                     result.error(e.code, e.message, null)
+                } catch (e: Exception) {
+                    pendingResult = null
+                    result.error(InvalidPackException.FAILED, e.message, null)
                 }
             }
 
@@ -185,7 +186,7 @@ public class WhatsappStickersPlugin : FlutterPlugin, MethodCallHandler, Activity
         authority: String?,
         identifier: String?,
         stickerPackName: String?
-    ): Intent? {
+    ): Intent {
         val intent = Intent()
         intent.action = "com.whatsapp.intent.action.ENABLE_STICKER_PACK"
         intent.putExtra(this.EXTRA_STICKER_PACK_ID, identifier)
@@ -227,7 +228,7 @@ public class WhatsappStickersPlugin : FlutterPlugin, MethodCallHandler, Activity
         if (resultCode == Activity.RESULT_CANCELED) {
             val validationError = data?.getStringExtra("validation_error")
             if (validationError != null) {
-                result.error("error", validationError, "")
+                result.error("rejected", validationError, "")
             } else {
                 result.error("cancelled", "cancelled", "")
             }

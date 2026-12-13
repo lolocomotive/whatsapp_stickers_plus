@@ -15,6 +15,7 @@ public class InvalidPackException extends Exception {
     public static String INVALID_EMAIL = "INVALID_EMAIL";
     public static String OTHER = "OTHER";
     public static String FAILED = "FAILED";
+    public static String WHATSAPP_NOT_INSTALLED = "WHATSAPP_NOT_INSTALLED";
 
     private String code;
 

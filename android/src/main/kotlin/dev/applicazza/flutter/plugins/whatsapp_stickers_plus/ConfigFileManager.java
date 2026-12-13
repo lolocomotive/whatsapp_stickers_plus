@@ -8,9 +8,11 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileWriter;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -164,19 +166,24 @@ public class ConfigFileManager {
         return true;
     }
 
-    static void writeConfigFile(Context context, String jsonString) {
-        String filePath = getConfigFilePath(context);
-        File f = new File(filePath);
-        try {
-            FileWriter writer = new FileWriter(f);
+    /**
+     * Replaces the config file in one step, WhatsApp may be reading it.
+     */
+    static void writeConfigFile(Context context, String jsonString) throws InvalidPackException {
+        File file = new File(getConfigFilePath(context));
+        File temporary = new File(file.getPath() + ".tmp");
+        try (Writer writer = new OutputStreamWriter(new FileOutputStream(temporary), "UTF-8")) {
             writer.write(jsonString);
-            writer.close();
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new InvalidPackException(InvalidPackException.FAILED,
+                    "Couldn't save the sticker pack: " + e.getMessage());
+        }
+        if (!temporary.renameTo(file)) {
+            throw new InvalidPackException(InvalidPackException.FAILED, "Couldn't save the sticker pack");
         }
     }
 
-    static void generateConfigFile(Context context) throws JSONException {
+    static void generateConfigFile(Context context) throws JSONException, InvalidPackException {
         File file = new File(getConfigFilePath(context));
         if (!file.exists()) {
             // prepare data

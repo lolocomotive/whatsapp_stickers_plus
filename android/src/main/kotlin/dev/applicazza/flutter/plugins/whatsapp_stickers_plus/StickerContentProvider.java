@@ -93,7 +93,7 @@ public class StickerContentProvider extends ContentProvider {
         // generate config JSON file if not exists
         try {
             ConfigFileManager.generateConfigFile(getContext());
-        } catch (JSONException e) {
+        } catch (JSONException | InvalidPackException e) {
             e.printStackTrace();
         }
 
@@ -297,12 +297,16 @@ public class StickerContentProvider extends ContentProvider {
         return index + extensionOf(sticker.imageFileName);
     }
 
-    /** The extension of fileName including the dot, or an empty string. */
+    /**
+     * The extension of fileName including the dot, or an empty string if it has
+     * none, or one with characters that WhatsApp doesn't allow in file names.
+     */
     private static String extensionOf(@NonNull String fileName) {
         // Only the last path segment, directories may contain dots too.
         final int start = Math.max(fileName.lastIndexOf("mzn_fd_"), fileName.lastIndexOf("mzn_ad_"));
         final int dot = fileName.lastIndexOf('.');
-        return dot < 0 || dot < start ? "" : fileName.substring(dot);
+        final String extension = dot < 0 || dot < start ? "" : fileName.substring(dot);
+        return extension.matches("\\.[A-Za-z0-9]+") ? extension : "";
     }
 
     private AssetFileDescriptor fetchFile(@NonNull final Uri uri, @NonNull final AssetManager am,
