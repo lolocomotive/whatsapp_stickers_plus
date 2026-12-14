@@ -1,3 +1,9 @@
+## 1.3.0
+
+* Stickers can have a sound: `addSticker(image, emojis, sound: WhatsappStickerSound.fromFile(path))`. Android only, iOS ignores it.
+* Sounds are checked like WhatsApp does, see `validateSound()` and `SoundInfo`.
+* `WhatsappStickers.supportsSounds()` tells whether the installed WhatsApp is recent enough to play them.
+
 ## 1.2.0
 
 * Packs are checked against the rules WhatsApp really enforces, including the content of the images, before it is opened. `WhatsappStickers.validate()` returns every problem, and `sendToWhatsApp()` throws them in a `WhatsappStickersInvalidPackException`.

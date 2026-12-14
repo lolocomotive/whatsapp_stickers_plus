@@ -88,6 +88,50 @@ void main() {
     });
   });
 
+  group('sounds', () {
+    Uint8List sound(String name) => File('test/sounds/$name').readAsBytesSync();
+    StickerPackIssueType? check(Uint8List? bytes, String name) => validateSound(bytes, fileName: name)?.type;
+
+    test('valid', () {
+      expect(check(sound('cuppy_chime.opus'), 'a.opus'), isNull);
+      expect(check(sound('cuppy_giggle.m4a'), 'a.m4a'), isNull);
+      expect(SoundInfo.parse(sound('cuppy_chime.opus'))!.duration!.inMilliseconds, inInclusiveRange(800, 1000));
+      expect(SoundInfo.parse(sound('cuppy_giggle.m4a'))!.duration!.inMilliseconds, inInclusiveRange(700, 900));
+    });
+
+    test('have the format of their extension', () {
+      expect(check(sound('cuppy_chime.opus'), 'a.m4a'), StickerPackIssueType.soundUnsupportedFormat);
+      expect(check(sound('cuppy_giggle.m4a'), 'a.opus'), StickerPackIssueType.soundUnsupportedFormat);
+      expect(check(sound('cuppy_chime.opus'), 'a.ogg'), StickerPackIssueType.soundUnsupportedFormat);
+      expect(check(asset('01_Cuppy_smile.webp'), 'a.opus'), StickerPackIssueType.soundUnsupportedFormat);
+    });
+
+    test('have no edit list', () {
+      expect(check(sound('edit_list.m4a'), 'a.m4a'), StickerPackIssueType.soundHasEditList);
+    });
+
+    test('have the brand of M4A files', () {
+      final bytes = Uint8List.fromList(sound('cuppy_giggle.m4a'))..setAll(8, 'mp42'.codeUnits);
+      expect(check(bytes, 'a.m4a'), StickerPackIssueType.soundUnsupportedFormat);
+    });
+
+    test('are limited in duration and size', () {
+      expect(check(sound('too_long.opus'), 'a.opus'), StickerPackIssueType.soundTooLong);
+      expect(check(Uint8List(1000001), 'a.opus'), StickerPackIssueType.soundTooLarge);
+    });
+
+    test('are readable', () {
+      expect(check(null, 'a.opus'), StickerPackIssueType.soundNotFound);
+      expect(check(Uint8List.sublistView(sound('cuppy_chime.opus'), 0, 47), 'a.opus'), StickerPackIssueType.soundCorrupted);
+      for (final name in ['cuppy_chime.opus', 'cuppy_giggle.m4a']) {
+        final bytes = sound(name);
+        for (var length = 1; length < bytes.length; length += 7) {
+          check(Uint8List.sublistView(bytes, 0, length), name);
+        }
+      }
+    });
+  });
+
   group('packs', () {
     WhatsappStickers pack({String name = 'name', String tray = 'tray_Cuppy.png', String id = 'id', int stickers = 3}) {
       final pack = WhatsappStickers(
@@ -122,6 +166,20 @@ void main() {
         StickerPackIssueType.emptyName,
         StickerPackIssueType.tooManyStickers,
       ]);
+    });
+
+    test('report the sticker of an invalid sound', () async {
+      final withSounds = pack(stickers: 0);
+      for (final name in ['cuppy_chime.opus', 'edit_list.m4a']) {
+        withSounds.addSticker(
+          WhatsappStickerImage.fromFile('example/assets/01_Cuppy_smile.webp'),
+          [],
+          sound: WhatsappStickerSound.fromFile('test/sounds/$name'),
+        );
+      }
+      final issue = (await withSounds.validate()).single;
+      expect(issue.type, StickerPackIssueType.soundHasEditList);
+      expect(issue.stickerIndex, 1);
     });
 
     test("aren't sent when invalid", () async {

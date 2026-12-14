@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'sound_info.dart';
 import 'webp_info.dart';
 
 /// The limits WhatsApp enforces when a pack is added, found by decompiling
-/// version 2.26.46.82. They differ from the validator of its sample app.
+/// version 2.26.46.82. They differ from the validator of its sample app, except
+/// for sounds, which are newer and follow the sample app.
 class WhatsappStickerLimits {
   /// WhatsApp has no higher minimum by default, but its servers can set one.
   /// Its documentation asks for 3.
@@ -25,6 +27,11 @@ class WhatsappStickerLimits {
   static const int maxAnimationDuration = 10000;
 
   static const int maxEmojis = 3;
+
+  static const int maxSoundBytes = 1000000;
+
+  /// In milliseconds.
+  static const int maxSoundDuration = 10000;
 
   /// For the identifier, name and publisher, in UTF-16 code units.
   static const int maxTextLength = 128;
@@ -69,6 +76,15 @@ enum StickerPackIssueType {
   stickerFrameTooShort,
   stickerAnimationTooLong,
   tooManyEmojis,
+
+  soundNotFound,
+  soundTooLarge,
+
+  /// Not Opus or M4A, or not what the extension says.
+  soundUnsupportedFormat,
+  soundCorrupted,
+  soundTooLong,
+  soundHasEditList,
 }
 
 /// A reason for WhatsApp to reject a pack.
@@ -204,6 +220,39 @@ Future<List<StickerPackIssue>> validateSticker(
         'the animation lasts ${info.totalDuration} ms, the limit is ${WhatsappStickerLimits.maxAnimationDuration} ms');
   }
   return issues;
+}
+
+/// Checks the sound of a sticker. [bytes] is null if the file can't be read.
+///
+/// WhatsApp rejects the whole pack if a sound isn't valid.
+StickerPackIssue? validateSound(Uint8List? bytes, {required String fileName, int? index}) {
+  StickerPackIssue issue(StickerPackIssueType type, String message) =>
+      StickerPackIssue(type, message, stickerIndex: index);
+
+  if (bytes == null || bytes.isEmpty) {
+    return issue(StickerPackIssueType.soundNotFound, "the sound can't be read");
+  }
+  if (bytes.length > WhatsappStickerLimits.maxSoundBytes) {
+    return issue(StickerPackIssueType.soundTooLarge,
+        'the sound is ${bytes.length} bytes, the limit is ${WhatsappStickerLimits.maxSoundBytes}');
+  }
+  final info = SoundInfo.parse(bytes);
+  if (info == null || info.format != SoundFormat.ofFileName(fileName)) {
+    return issue(StickerPackIssueType.soundUnsupportedFormat,
+        "the sound isn't an Ogg Opus file named .opus, or an M4A file (with the major brand 'M4A ') named .m4a");
+  }
+  if (info.hasEditList) {
+    return issue(StickerPackIssueType.soundHasEditList, 'the sound has an edit list');
+  }
+  final duration = info.duration;
+  if (duration == null) {
+    return issue(StickerPackIssueType.soundCorrupted, "the duration of the sound can't be read");
+  }
+  if (duration.inMilliseconds > WhatsappStickerLimits.maxSoundDuration) {
+    return issue(StickerPackIssueType.soundTooLong,
+        'the sound lasts ${duration.inMilliseconds} ms, the limit is ${WhatsappStickerLimits.maxSoundDuration} ms');
+  }
+  return null;
 }
 
 bool _isTrayFormat(Uint8List bytes) {

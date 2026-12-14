@@ -83,6 +83,8 @@ public class WhatsappStickersPlugin : FlutterPlugin, MethodCallHandler, Activity
                 result.success(WhitelistCheck.isWhatsAppConsumerAppInstalled(context?.packageManager));
             "isWhatsAppSmbAppInstalled" ->
                 result.success(WhitelistCheck.isWhatsAppSmbAppInstalled(context?.packageManager));
+            "supportsSounds" ->
+                result.success(context?.let { WhitelistCheck.supportsSounds(it.packageManager) } ?: false)
             "isStickerPackInstalled" -> {
                 val stickerPackIdentifier = call.argument<String>("identifier");
                 if (stickerPackIdentifier != null && context != null) {

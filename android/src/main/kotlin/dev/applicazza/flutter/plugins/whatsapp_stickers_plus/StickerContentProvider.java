@@ -60,6 +60,10 @@ public class StickerContentProvider extends ContentProvider {
 
     public static final String STICKER_FILE_NAME_IN_QUERY = "sticker_file_name";
     public static final String STICKER_FILE_EMOJI_IN_QUERY = "sticker_emoji";
+    /**
+     * Null for stickers without a sound. Versions of WhatsApp that don't support sounds ignore this column.
+     */
+    public static final String STICKER_SOUND_FILE_NAME_IN_QUERY = "sticker_sound_file_name";
 
     /**
      * Do not change the values in the UriMatcher because otherwise, WhatsApp will
@@ -155,6 +159,9 @@ public class StickerContentProvider extends ContentProvider {
                 return "vnd.android.cursor.dir/vnd." + WhatsappStickersPlugin.getContentProviderAuthority(context) + "."
                         + STICKERS;
             case STICKERS_ASSET_CODE:
+                final String name = Objects.requireNonNull(uri.getLastPathSegment());
+                if (name.endsWith(".opus")) return "audio/ogg";
+                if (name.endsWith(".m4a")) return "audio/mp4";
                 return "image/webp";
             case STICKER_PACK_TRAY_ICON_CODE:
                 return "image/png";
@@ -235,13 +242,15 @@ public class StickerContentProvider extends ContentProvider {
     private Cursor getStickersForAStickerPack(@NonNull Uri uri) {
         final String identifier = uri.getLastPathSegment();
         MatrixCursor cursor = new MatrixCursor(
-                new String[] { STICKER_FILE_NAME_IN_QUERY, STICKER_FILE_EMOJI_IN_QUERY });
+                new String[] { STICKER_FILE_NAME_IN_QUERY, STICKER_FILE_EMOJI_IN_QUERY,
+                        STICKER_SOUND_FILE_NAME_IN_QUERY });
         for (StickerPack stickerPack : getStickerPackList()) {
             if (identifier.equals(stickerPack.identifier)) {
                 final List<Sticker> stickers = stickerPack.getStickers();
                 for (int i = 0; i < stickers.size(); i++) {
                     final Sticker sticker = stickers.get(i);
-                    cursor.addRow(new Object[] { stickerAlias(sticker, i), TextUtils.join(",", sticker.emojis) });
+                    cursor.addRow(new Object[] { stickerAlias(sticker, i), TextUtils.join(",", sticker.emojis),
+                            soundAlias(sticker, i) });
                 }
             }
         }
@@ -277,6 +286,9 @@ public class StickerContentProvider extends ContentProvider {
                         if (fileName.equals(stickerAlias(sticker, i)) || fileName.equals(sticker.imageFileName)) {
                             return fetchFile(uri, am, sticker.imageFileName, identifier);
                         }
+                        if (fileName.equals(soundAlias(sticker, i))) {
+                            return fetchFile(uri, am, sticker.soundFileName, identifier);
+                        }
                     }
                 }
             }
@@ -295,6 +307,14 @@ public class StickerContentProvider extends ContentProvider {
 
     private static String stickerAlias(@NonNull Sticker sticker, int index) {
         return index + extensionOf(sticker.imageFileName);
+    }
+
+    /**
+     * Differs from the alias of the sticker by its extension, which WhatsApp also uses to tell the format.
+     */
+    @Nullable
+    private static String soundAlias(@NonNull Sticker sticker, int index) {
+        return sticker.soundFileName == null ? null : index + extensionOf(sticker.soundFileName);
     }
 
     /**

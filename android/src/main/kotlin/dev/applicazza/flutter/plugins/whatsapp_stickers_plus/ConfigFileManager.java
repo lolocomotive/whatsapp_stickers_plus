@@ -56,7 +56,9 @@ public class ConfigFileManager {
         List<Sticker> newStickers = new ArrayList<Sticker>();
         assert stickers != null;
         for (Map<String, Object> entry : stickers) {
-            Sticker s = new Sticker(getFileName((String) entry.get("path")), (List<String>) entry.get("emojis"));
+            String sound = (String) entry.get("sound");
+            Sticker s = new Sticker(getFileName((String) entry.get("path")), (List<String>) entry.get("emojis"),
+                    sound == null ? null : getFileName(sound));
 
             newStickers.add(s);
         }
@@ -156,6 +158,8 @@ public class ConfigFileManager {
                     _emojies.put(emoji);
                 }
                 stickerObj.put("emojis", _emojies);
+                // Left out if null
+                stickerObj.putOpt("sound_file", _sticker.soundFileName);
                 stickerList.put(stickerObj);
             }
             obj.put("stickers", stickerList);

@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import 'exceptions.dart';
 import 'src/validation.dart';
 
-export 'src/validation.dart' show StickerPackIssue, StickerPackIssueType, WhatsappStickerLimits, validateSticker;
+export 'src/sound_info.dart';
+export 'src/validation.dart'
+    show StickerPackIssue, StickerPackIssueType, WhatsappStickerLimits, validateSound, validateSticker;
 export 'src/webp_info.dart';
 
 class WhatsappStickers {
@@ -48,8 +50,19 @@ class WhatsappStickers {
     return await _channel.invokeMethod<bool>('retainStickerPacks', {'identifiers': identifiers.toList()}) ?? false;
   }
 
-  void addSticker(WhatsappStickerImage image, List<String> emojis) {
-    _stickers.add({"path": image.path, "emojis": emojis});
+  /// Whether an installed WhatsApp is recent enough to play the sounds of
+  /// stickers. Older versions ignore them.
+  ///
+  /// Always false on iOS, where this plugin doesn't send sounds.
+  static Future<bool> supportsSounds() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    return await _channel.invokeMethod<bool>('supportsSounds') ?? false;
+  }
+
+  /// Adds a sticker, and the [sound] WhatsApp plays when it is tapped, if any.
+  /// Sounds are ignored on iOS.
+  void addSticker(WhatsappStickerImage image, List<String> emojis, {WhatsappStickerSound? sound}) {
+    _stickers.add({"path": image.path, "emojis": emojis, "sound": sound?.path});
   }
 
   /// Finds everything that would make WhatsApp reject the pack. Empty if it is valid.
@@ -70,6 +83,10 @@ class WhatsappStickers {
         emojis: _stickers[i]['emojis'],
         index: i,
       ));
+      final String? sound = _stickers[i]['sound'];
+      if (sound == null) continue;
+      final soundIssue = validateSound(await _read(sound), fileName: sound, index: i);
+      if (soundIssue != null) issues.add(soundIssue);
     }
     return issues;
   }
@@ -141,6 +158,17 @@ class WhatsappStickers {
       }
     }
   }
+}
+
+/// A sound of at most 10 seconds and 1 MB: either Opus in an Ogg container with
+/// the extension .opus, which works best, or AAC without edit list in an MP4
+/// container with the extension .m4a.
+class WhatsappStickerSound {
+  final String path;
+
+  WhatsappStickerSound.fromAsset(String asset) : path = '${WhatsappStickerImage._assetScheme}$asset';
+
+  WhatsappStickerSound.fromFile(String file) : path = '${WhatsappStickerImage._fileScheme}$file';
 }
 
 class WhatsappStickerImage {

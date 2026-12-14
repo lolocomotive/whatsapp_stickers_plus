@@ -47,6 +47,35 @@ class WhitelistCheck {
         }
     }
 
+    /**
+     * The first version of WhatsApp for Android that plays the sounds of stickers.
+     */
+    private static final int[] FIRST_VERSION_WITH_SOUNDS = { 2, 26, 48, 10 };
+
+    /**
+     * Whether WhatsApp or WhatsApp Business is installed in a version that plays the sounds of stickers.
+     */
+    static boolean supportsSounds(@NonNull PackageManager packageManager) {
+        for (String name : new String[] { CONSUMER_WHATSAPP_PACKAGE_NAME, SMB_WHATSAPP_PACKAGE_NAME }) {
+            try {
+                final String version = packageManager.getPackageInfo(name, 0).versionName;
+                if (version != null && isAtLeast(version, FIRST_VERSION_WITH_SOUNDS)) return true;
+            } catch (PackageManager.NameNotFoundException ignored) {
+                // Not installed
+            }
+        }
+        return false;
+    }
+
+    private static boolean isAtLeast(@NonNull String version, @NonNull int[] minimum) {
+        final String[] parts = version.split("[^0-9]+");
+        for (int i = 0; i < minimum.length; i++) {
+            final int part = i < parts.length && !parts[i].isEmpty() ? Integer.parseInt(parts[i]) : 0;
+            if (part != minimum[i]) return part > minimum[i];
+        }
+        return true;
+    }
+
     static boolean isWhatsAppInstalled(@NonNull Context context) {
         try {
             return (isWhatsAppConsumerAppInstalled(context.getPackageManager())

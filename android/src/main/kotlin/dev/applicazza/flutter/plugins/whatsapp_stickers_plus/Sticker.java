@@ -11,21 +11,27 @@ package dev.applicazza.flutter.plugins.whatsapp_stickers_plus;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import androidx.annotation.Nullable;
+
 import java.util.List;
 
 class Sticker implements Parcelable {
     final String imageFileName;
     final List<String> emojis;
+    @Nullable
+    final String soundFileName;
     long size;
 
-    Sticker(String imageFileName, List<String> emojis) {
+    Sticker(String imageFileName, List<String> emojis, @Nullable String soundFileName) {
         this.imageFileName = imageFileName;
         this.emojis = emojis;
+        this.soundFileName = soundFileName;
     }
 
     private Sticker(Parcel in) {
         imageFileName = in.readString();
         emojis = in.createStringArrayList();
+        soundFileName = in.readString();
         size = in.readLong();
     }
 
@@ -54,6 +60,7 @@ class Sticker implements Parcelable {
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeString(imageFileName);
         dest.writeStringList(emojis);
+        dest.writeString(soundFileName);
         dest.writeLong(size);
     }
 }

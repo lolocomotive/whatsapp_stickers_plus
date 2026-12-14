@@ -33,6 +33,25 @@ Do not forget to add following entry to ```Info.plist``` with ```Runner``` targe
  </array>
 ```
 
+## Sounds
+
+On Android, each sticker can have a sound that WhatsApp (2.26.48.10 or later) plays when it is tapped. Older versions ignore it.
+
+```dart
+stickerPack.addSticker(
+  WhatsappStickerImage.fromAsset('assets/01_Cuppy_smile.webp'),
+  ['🙂'],
+  sound: WhatsappStickerSound.fromAsset('assets/01_Cuppy_smile.opus'),
+);
+```
+
+* Use Opus in an Ogg container (`.opus`), or AAC in an MP4 container without edit list (`.m4a`), whose major brand must be `M4A `.
+* At most 10 seconds and 1 MB. WhatsApp recommends less than 100 kB.
+* Change `imageDataVersion` when you add, replace or remove a sound.
+* Sounds in the assets must not be compressed: use `noCompress "webp", "opus", "m4a"` in `app\build.gradle`.
+
+WhatsApp rejects the whole pack if a sound is invalid, so they are checked along with the images.
+
 ## Examples
 
 ### Local assets
