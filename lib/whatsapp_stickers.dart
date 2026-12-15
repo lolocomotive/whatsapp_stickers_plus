@@ -21,6 +21,13 @@ class WhatsappStickers {
   final String publisher;
   final WhatsappStickerImage trayImageFileName;
   final bool animatedStickerPack;
+
+  /// The Play Store page of the app, like
+  /// `https://play.google.com/store/apps/details?id=com.example.app`.
+  ///
+  /// WhatsApp has one for the whole app, so this changes it for every pack.
+  /// Ignored on iOS.
+  final String? androidPlayStoreLink;
   String? publisherWebsite;
   String? privacyPolicyWebsite;
   String? licenseAgreementWebsite;
@@ -31,6 +38,7 @@ class WhatsappStickers {
     required this.name,
     required this.publisher,
     required this.trayImageFileName,
+    this.androidPlayStoreLink,
     this.publisherWebsite,
     this.privacyPolicyWebsite,
     this.licenseAgreementWebsite,
@@ -118,6 +126,7 @@ class WhatsappStickers {
       payload['name'] = name;
       payload['publisher'] = publisher;
       payload['trayImageFileName'] = trayImageFileName.path;
+      payload['androidPlayStoreLink'] = androidPlayStoreLink;
       payload['publisherWebsite'] = publisherWebsite;
       payload['privacyPolicyWebsite'] = privacyPolicyWebsite;
       payload['licenseAgreementWebsite'] = licenseAgreementWebsite;

@@ -90,6 +90,7 @@ Future installFromAssets() async {
     name: 'Cuppy Flutter WhatsApp Stickers',
     publisher: 'John Doe',
     trayImageFileName: WhatsappStickerImage.fromAsset('assets/tray_Cuppy.png'),
+    androidPlayStoreLink: 'https://play.google.com/store/apps/details?id=com.example.app',
     publisherWebsite: '',
     privacyPolicyWebsite: '',
     licenseAgreementWebsite: '',

@@ -1,3 +1,7 @@
+## 1.4.0
+
+* Added `androidPlayStoreLink`, the Play Store page of the app WhatsApp links to. It is the same for all packs, so the last one sent wins. Android only.
+
 ## 1.3.0
 
 * Stickers can have a sound: `addSticker(image, emojis, sound: WhatsappStickerSound.fromFile(path))`. Android only, iOS ignores it.

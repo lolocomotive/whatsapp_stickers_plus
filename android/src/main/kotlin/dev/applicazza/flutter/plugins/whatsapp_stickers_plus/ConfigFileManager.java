@@ -63,7 +63,8 @@ public class ConfigFileManager {
             newStickers.add(s);
         }
         newStickerPack.setStickers(newStickers);
-        newStickerPack.setAndroidPlayStoreLink("");
+        String androidPlayStoreLink = call.argument("androidPlayStoreLink");
+        newStickerPack.setAndroidPlayStoreLink(androidPlayStoreLink == null ? "" : androidPlayStoreLink);
         newStickerPack.setIosAppStoreLink("");
         return newStickerPack;
     }
@@ -72,6 +73,8 @@ public class ConfigFileManager {
         List<StickerPack> stickerPacks = new ArrayList<StickerPack>();
         for (StickerPack s : getStickerPacks(context)) {
             if (!s.identifier.equals(stickerPack.identifier)) {
+                // There is only one link for all packs, which is the latest.
+                s.setAndroidPlayStoreLink(stickerPack.androidPlayStoreLink);
                 stickerPacks.add(s);
             }
         }
